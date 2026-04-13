@@ -1,54 +1,52 @@
-import random
+import random, os
 
-def jogar():
-    palavras = ["KENNEDY", "ESCOLA", "PYTHON", "JAVASCRIPT", "POMBO"]
-    palavra = random.choice(palavras)
+TEMAS = {
+    "1": ("animais.txt", ["GATO", "CACHORRO", "LEAO", "GIRAFA", "ZEBRA"]),
+    "2": ("carros.txt", ["FUSCA", "TESLA", "FERRARI", "HONDA", "FORD"]),
+    "3": ("jogos.txt", ["XADREZ", "TETRIS", "MARIO", "ZELDA", "GTA"])
+}
 
-    letras_acertadas = []
-    for letra in palavra:
-        letras_acertadas.append("_")
+def configurar_arquivos():
+    for arq, lista in TEMAS.values():
+        if not os.path.exists(arq):
+            with open(arq, "w", encoding="utf-8") as f: f.write("\n".join(lista))
 
-    acertou = False
-    enforcou = False
-    limite_tentativas = len(palavra) + 6
-    tentativa = 1
+def jogar_forca():
+    op = input("\n1-Animais | 2-Carros | 3-Jogos: ")
+    if op not in TEMAS: return print("Inválido!")
 
-    def mostrar_letras_acertadas():
-        for letra in letras_acertadas:
-            print(letra, end=" ")
+    with open(TEMAS[op][0], "r", encoding="utf-8") as f:
+        palavra = random.choice(f.read().splitlines()).upper()
 
-    print("Tente adivinhar a palavra secreta: ")
-    while(not acertou and not enforcou):
-        # mostrar as letras acertadas
-        mostrar_letras_acertadas()
-        print("")
-        chute = input("Digite uma letra: ")
-        indice = 0
-        for letra in palavra:
-            if chute.upper() == letra:
-                letras_acertadas[indice] = letra
-            indice = indice + 1
+    exibicao, tentadas, erros = ["_"] * len(palavra), set(), 0
+
+    while erros < 6 and "_" in exibicao:
+        print(f"\n{' '.join(exibicao)} | Erros: {erros}/6")
+        letra = input("Letra: ").upper().strip()
+
+        if not letra.isalpha() or len(letra) != 1 or letra in tentadas: continue
         
-        if tentativa == limite_tentativas:
-            print("Você perdeu :(\nA palavra era: ", palavra)
-            enforcou = True
+        tentadas.add(letra)
+        if letra in palavra:
+            exibicao = [letra if palavra[i] == letra else exibicao[i] for i in range(len(palavra))]
+        else:
+            erros += 1; print("❌ Errou!")
 
-        if letras_acertadas.count("_") == 0:
-            print("Parabéns, você acertou a palavra secreta!")
-            mostrar_letras_acertadas()
-            acertou = True
+    print(f"🎉 Ganhou!" if "_" not in exibicao else f"💀 Perdeu! Era: {palavra}")
 
-        tentativa = tentativa + 1
+def adivinhacao():
+    secreto, tent = random.randint(1, 100), 0
+    while True:
+        try:
+            chute = int(input("\nChute (1-100): ")); tent += 1
+            if chute == secreto: return print(f"🎉 Acertou em {tent}!")
+            print("Maior ↑" if chute < secreto else "Menor ↓")
+        except: print("Apenas números!")
 
-
-    #TABELA VERDADE
-    #Quero fazer um suco de banana OU maça
-    #banana = true
-    #maçã = true
-    #   E       |       OU
-    # v v = v   |     v v = v
-    # V F = F   |     V F = V
-    # F V = F   |     F V = V
-    # F F = F   |     F F = F
-if(__name__ == "__main__"):
-    jogar()
+if __name__ == "__main__":
+    configurar_arquivos()
+    menu = {"1": adivinhacao, "2": jogar_forca}
+    while True:
+        esc = input("\n1-Adivinhação | 2-Forca | 3-Sair: ")
+        if esc == "3": break
+        menu.get(esc, lambda: print("Opção inválida!"))()
